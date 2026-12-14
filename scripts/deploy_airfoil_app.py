@@ -275,6 +275,13 @@ def file_download_bytes(path: Path) -> bytes:
     return path.read_bytes()
 
 
+def show_png(image: bytes | Path, caption: str | None = None) -> None:
+    # Inline dynamic images so the browser does not need a separate /media request.
+    png = image.read_bytes() if isinstance(image, Path) else image
+    encoded = base64.b64encode(png).decode("ascii")
+    st.image(f"data:image/png;base64,{encoded}", caption=caption, width="stretch")
+
+
 def make_candidate_zip(run_dir: Path, candidate_label: str) -> bytes:
     dat_path = run_dir / "airfoils" / f"{candidate_label}.dat"
     overlay_path = run_dir / "figures" / f"{candidate_label}_overlay.png"
@@ -562,7 +569,7 @@ except Exception as exc:
 left, right = st.columns([1.2, 1.0])
 with left:
     st.subheader("Hình học gốc (Baseline Geometry)")
-    st.image(plot_geometry(coords), use_container_width=True)
+    show_png(plot_geometry(coords))
 with right:
     st.subheader("Dự báo gốc (Baseline Prediction)")
     if miss:
@@ -646,12 +653,12 @@ fig_polars_nf = run_dir / "figures" / "top_candidates_neuralfoil_polar_compariso
 # Display Geometry Overlay
 if fig_overlay.exists():
     st.subheader("So sánh hình học (Geometry Comparison)")
-    st.image(str(fig_overlay), caption="Bản vẽ xếp chồng hình học (Geometry Overlay)", use_container_width=True)
+    show_png(fig_overlay, caption="Bản vẽ xếp chồng hình học (Geometry Overlay)")
 
 # Display Aerodynamic Polar Comparisons (Surrogate Model Predictions expanded to full width)
 st.subheader("So sánh hiệu suất khí động học (Aerodynamic Performance Comparison)")
 if fig_polars.exists():
-    st.image(str(fig_polars), caption="So sánh CL, CD, CM và L/D (Mô hình Surrogate dự báo)", use_container_width=True)
+    show_png(fig_polars, caption="So sánh CL, CD, CM và L/D (Mô hình Surrogate dự báo)")
 else:
     st.info("Chưa có biểu đồ so sánh từ mô hình surrogate.")
 
@@ -707,7 +714,7 @@ def generate_comparison_table(base_metrics, cand_metrics) -> pd.DataFrame:
 col_img, col_tbl = st.columns([1.2, 1.0])
 with col_img:
     if overlay_path and overlay_path.exists():
-        st.image(str(overlay_path), caption=f"Baseline vs {selected}", use_container_width=True)
+        show_png(overlay_path, caption=f"Baseline vs {selected}")
 with col_tbl:
     st.markdown(f"### So sánh hiệu suất khí động học ({selected} vs Cánh gốc)")
     baseline_summary_path = run_dir / "tables" / "baseline_summary.csv"
